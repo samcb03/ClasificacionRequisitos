@@ -1,0 +1,26 @@
+{
+  "modelo": "Naive Bayes",
+  "parametros": {
+    "clf__alpha": "0.1",
+    "vect__stop_words": "None",
+    "vect__tokenizer": "LemmaTokenizer()"
+  },
+  "clases": [
+    "F",
+    "PE",
+    "SE",
+    "US"
+  ],
+  "nombres": {
+    "F": "Funcional",
+    "PE": "Rendimiento",
+    "SE": "Seguridad",
+    "US": "Usabilidad"
+  },
+  "seed": 42,
+  "f1_macro_cv": 0.8085,
+  "versiones": {
+    "python": "3.13.18",
+    "scikit-learn": "1.9.1"
+  }
+}

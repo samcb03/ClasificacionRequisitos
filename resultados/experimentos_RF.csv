@@ -1,0 +1,37 @@
+modelo,exp,class_weight,max_depth,n_estimators,stop_words,mean_test_f1_macro,std_test_f1_macro,mean_test_accuracy,mean_train_f1_macro,brecha_sobreajuste
+RF,RF-29,balanced,20,200,no,0.7909,0.0431,0.8429,0.9963,0.2054
+RF,RF-27,balanced,20,100,no,0.7901,0.0432,0.84,0.9963,0.2062
+RF,RF-35,balanced,sin límite,200,no,0.7871,0.0331,0.8429,1.0,0.2129
+RF,RF-33,balanced,sin límite,100,no,0.7799,0.0183,0.84,0.9992,0.2194
+RF,RF-25,balanced,20,50,no,0.7789,0.0581,0.8314,0.9978,0.2189
+RF,RF-30,balanced,20,200,inglés,0.7746,0.0804,0.8229,0.9857,0.2111
+RF,RF-23,balanced,10,200,no,0.7725,0.0519,0.8229,0.969,0.1966
+RF,RF-36,balanced,sin límite,200,inglés,0.7701,0.0695,0.8229,0.9978,0.2277
+RF,RF-28,balanced,20,100,inglés,0.7683,0.0692,0.82,0.9845,0.2162
+RF,RF-22,balanced,10,100,inglés,0.7645,0.0873,0.8143,0.9357,0.1712
+RF,RF-34,balanced,sin límite,100,inglés,0.7618,0.0874,0.8114,0.997,0.2352
+RF,RF-21,balanced,10,100,no,0.7617,0.0503,0.8143,0.9705,0.2088
+RF,RF-26,balanced,20,50,inglés,0.7615,0.0761,0.8114,0.9788,0.2172
+RF,RF-24,balanced,10,200,inglés,0.759,0.0956,0.8086,0.9318,0.1728
+RF,RF-20,balanced,10,50,inglés,0.7577,0.0591,0.8057,0.9285,0.1707
+RF,RF-32,balanced,sin límite,50,inglés,0.7554,0.0879,0.8114,0.9955,0.2402
+RF,RF-31,balanced,sin límite,50,no,0.7547,0.0497,0.82,1.0,0.2453
+RF,RF-16,ninguno,sin límite,100,inglés,0.753,0.0614,0.82,1.0,0.247
+RF,RF-19,balanced,10,50,no,0.7475,0.0687,0.8,0.9629,0.2154
+RF,RF-14,ninguno,sin límite,50,inglés,0.7473,0.0618,0.82,1.0,0.2527
+RF,RF-18,ninguno,sin límite,200,inglés,0.735,0.0659,0.8086,1.0,0.265
+RF,RF-15,ninguno,sin límite,100,no,0.7229,0.0391,0.8,1.0,0.2771
+RF,RF-17,ninguno,sin límite,200,no,0.7132,0.0533,0.7943,1.0,0.2868
+RF,RF-13,ninguno,sin límite,50,no,0.702,0.0541,0.7886,1.0,0.298
+RF,RF-09,ninguno,20,100,no,0.6926,0.0562,0.7857,0.9361,0.2435
+RF,RF-12,ninguno,20,200,inglés,0.6739,0.0676,0.7743,0.8974,0.2235
+RF,RF-07,ninguno,20,50,no,0.6707,0.0612,0.7714,0.9299,0.2592
+RF,RF-11,ninguno,20,200,no,0.6695,0.0815,0.7743,0.9366,0.2671
+RF,RF-08,ninguno,20,50,inglés,0.6495,0.0732,0.7657,0.8919,0.2424
+RF,RF-10,ninguno,20,100,inglés,0.6483,0.0711,0.7657,0.8964,0.2481
+RF,RF-03,ninguno,10,100,no,0.5858,0.0575,0.7257,0.7868,0.2011
+RF,RF-01,ninguno,10,50,no,0.5797,0.0537,0.7229,0.7815,0.2017
+RF,RF-05,ninguno,10,200,no,0.5794,0.0602,0.7257,0.7853,0.2059
+RF,RF-06,ninguno,10,200,inglés,0.4948,0.047,0.6914,0.7349,0.2401
+RF,RF-04,ninguno,10,100,inglés,0.4782,0.0613,0.6857,0.73,0.2518
+RF,RF-02,ninguno,10,50,inglés,0.4696,0.0555,0.68,0.7205,0.2509
