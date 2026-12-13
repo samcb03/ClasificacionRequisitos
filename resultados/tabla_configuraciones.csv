@@ -1,4 +1,4 @@
-modelo,exp,alpha,stop_words,lematizacion,mean_test_f1_macro,std_test_f1_macro,mean_test_accuracy,mean_train_f1_macro,brecha_sobreajuste,class_weight,max_depth,n_estimators
+modelo,experimento,alpha,stop_words,lematizacion,mean_test_f1_macro,std_test_f1_macro,mean_test_accuracy,mean_train_f1_macro,brecha_sobreajuste,class_weight,max_depth,n_estimators
 NB,NB-06,0.1,no,sí,0.8085,0.0684,0.8429,0.9829,0.1744,,,
 NB,NB-02,0.01,no,sí,0.8028,0.0718,0.8371,0.9887,0.1859,,,
 NB,NB-05,0.1,no,no,0.7921,0.0674,0.8257,0.9813,0.1892,,,

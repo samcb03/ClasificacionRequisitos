@@ -1,4 +1,4 @@
-modelo,exp,class_weight,max_depth,n_estimators,stop_words,mean_test_f1_macro,std_test_f1_macro,mean_test_accuracy,mean_train_f1_macro,brecha_sobreajuste
+modelo,experimento,class_weight,max_depth,n_estimators,stop_words,mean_test_f1_macro,std_test_f1_macro,mean_test_accuracy,mean_train_f1_macro,brecha_sobreajuste
 RF,RF-29,balanced,20,200,no,0.7909,0.0431,0.8429,0.9963,0.2054
 RF,RF-27,balanced,20,100,no,0.7901,0.0432,0.84,0.9963,0.2062
 RF,RF-35,balanced,sin límite,200,no,0.7871,0.0331,0.8429,1.0,0.2129

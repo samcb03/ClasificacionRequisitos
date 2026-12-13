@@ -1,120 +1,162 @@
-"""Interfaz para clasificar requisitos de software en 4 categorías.
-
-Ejecutar con:  streamlit run app.py
-
-Usa el Pipeline exportado por el notebook (modelo.joblib). Mientras ese archivo no
-exista, entrena un modelo de prueba con la misma interfaz (predict / predict_proba)
-a partir de data/requisitos_4clases.csv, para poder desarrollar la interfaz sin esperar.
-"""
-import json
+import tkinter as tk
 from pathlib import Path
+from tkinter import messagebox, ttk
 
 import joblib
-import pandas as pd
-import streamlit as st
+import nltk
 
-# El Pipeline guardado referencia funciones de texto.py: hay que importarlo antes de cargarlo.
-from texto import normalizar, LemmaTokenizer  # noqa: F401
+CARPETA_APLICACION = Path(__file__).parent
+RUTA_MODELO = CARPETA_APLICACION / 'modelo.joblib'
+RECURSOS_NLTK = ['wordnet', 'omw-1.4']
 
-RAIZ = Path(__file__).parent
-RUTA_MODELO = RAIZ / 'modelo.joblib'
-RUTA_META = RAIZ / 'modelo_meta.json'
-RUTA_DATOS = RAIZ / 'data' / 'requisitos_4clases.csv'
-
+CLASES = ['F', 'PE', 'SE', 'US']
 NOMBRES = {'F': 'Funcional', 'PE': 'Rendimiento', 'SE': 'Seguridad', 'US': 'Usabilidad'}
 DESCRIPCIONES = {
-    'F': 'Describe una función o comportamiento que el sistema debe ofrecer.',
-    'PE': 'Tiempos de respuesta, capacidad, carga o velocidad del sistema.',
-    'SE': 'Acceso, autenticación, autorización y protección de datos.',
-    'US': 'Facilidad de uso, aprendizaje y satisfacción del usuario.',
+    'F': 'Describe una función o un comportamiento que el sistema debe ofrecer.',
+    'PE': 'Habla de tiempos de respuesta, capacidad, carga o velocidad del sistema.',
+    'SE': 'Habla de acceso, autenticación, permisos o protección de los datos.',
+    'US': 'Habla de qué tan fácil es usar o aprender a usar el sistema.',
 }
-EJEMPLOS = [
-    'The system shall allow the administrator to generate a monthly sales report.',
-    'The system shall respond to any search query within 2 seconds.',
-    'Only authorized users shall be able to modify patient records.',
-    'A new user shall be able to complete a purchase without training in less than 5 minutes.',
-]
+TITULO_VENTANA = 'Clasificador de requisitos'
+MENSAJE_TEXTO_VACIO = 'Escribe un requisito antes de presionar Clasificar.'
+MENSAJE_CONFIANZA_BAJA = 'El sistema no está muy seguro: el requisito podría pertenecer a más de una categoría.'
+TEXTO_VACIO = ''
+INICIO_CAJA_TEXTO = '1.0'
+
+UMBRAL_CONFIANZA_BAJA = 0.5
+SIN_PROBABILIDAD = 0.0
+ESCALA_PORCENTAJE = 100
+FORMATO_PORCENTAJE = '.0%'
+
+MARGEN_VENTANA = 20
+SEPARACION = 8
+ANCHO_TEXTO_PIXELES = 520
+ANCHO_CAJA_TEXTO = 62
+ALTO_CAJA_TEXTO = 5
+LARGO_BARRA = 330
+ANCHO_NOMBRE_CLASE = 12
+COLUMNA_NOMBRE = 0
+COLUMNA_BARRA = 1
+COLUMNA_PORCENTAJE = 2
+FUENTE_TITULO = ('Segoe UI', 16, 'bold')
+FUENTE_RESULTADO = ('Segoe UI', 13, 'bold')
+FUENTE_NORMAL = ('Segoe UI', 10)
+FUENTE_NOTA = ('Segoe UI', 8)
+COLOR_AVISO = '#B26A00'
+COLOR_NOTA = '#666666'
 
 
-@st.cache_resource
-def cargar_modelo():
-    """Devuelve (modelo, metadatos, es_de_prueba)."""
+def cargar_modelo(ruta_modelo):
+    for recurso in RECURSOS_NLTK:
+        nltk.download(recurso, quiet=True)
+    modelo = joblib.load(ruta_modelo)
+    return modelo
+
+
+def calcular_probabilidades(modelo, requisito):
+    probabilidades = modelo.predict_proba([requisito]).ravel()
+    probabilidades_por_clase = {clase: float(probabilidad) for clase, probabilidad in zip(modelo.classes_, probabilidades)}
+    return probabilidades_por_clase
+
+
+class VentanaClasificador:
+
+    def __init__(self, ventana, modelo):
+        self.modelo = modelo
+        ventana.title(TITULO_VENTANA)
+        marco = ttk.Frame(ventana, padding=MARGEN_VENTANA)
+        marco.pack(fill=tk.BOTH, expand=True)
+
+        ttk.Label(marco, text='Clasificador de requisitos de software', font=FUENTE_TITULO).pack(anchor=tk.W)
+        ttk.Label(marco, text='Escribe un requisito en inglés y presiona Clasificar. El sistema te dirá si es '
+                              'Funcional, de Rendimiento, de Seguridad o de Usabilidad.',
+                  font=FUENTE_NORMAL, wraplength=ANCHO_TEXTO_PIXELES).pack(anchor=tk.W, pady=SEPARACION)
+
+        ttk.Label(marco, text='Requisito', font=FUENTE_NORMAL).pack(anchor=tk.W)
+        self.caja_requisito = tk.Text(marco, width=ANCHO_CAJA_TEXTO, height=ALTO_CAJA_TEXTO, wrap=tk.WORD,
+                                      font=FUENTE_NORMAL)
+        self.caja_requisito.pack(fill=tk.X)
+        ttk.Label(marco, text='Ejemplo: The system shall respond to any search query within 2 seconds.',
+                  font=FUENTE_NOTA, foreground=COLOR_NOTA).pack(anchor=tk.W)
+
+        botones = ttk.Frame(marco)
+        botones.pack(anchor=tk.W, pady=SEPARACION)
+        ttk.Button(botones, text='Clasificar', command=self.clasificar).pack(side=tk.LEFT)
+        ttk.Button(botones, text='Limpiar', command=self.limpiar).pack(side=tk.LEFT, padx=SEPARACION)
+
+        self.etiqueta_resultado = ttk.Label(marco, font=FUENTE_RESULTADO)
+        self.etiqueta_resultado.pack(anchor=tk.W)
+        self.etiqueta_descripcion = ttk.Label(marco, font=FUENTE_NORMAL, wraplength=ANCHO_TEXTO_PIXELES)
+        self.etiqueta_descripcion.pack(anchor=tk.W)
+        self.etiqueta_aviso = ttk.Label(marco, font=FUENTE_NORMAL, foreground=COLOR_AVISO, wraplength=ANCHO_TEXTO_PIXELES)
+        self.etiqueta_aviso.pack(anchor=tk.W, pady=SEPARACION)
+
+        ttk.Label(marco, text='Probabilidad de cada categoría', font=FUENTE_NORMAL).pack(anchor=tk.W)
+        self.barras_por_clase = self.crear_barras(marco)
+        ttk.Label(marco, text='Modelo: Naive Bayes entrenado con requisitos del conjunto PROMISE NFR. '
+                              'Solo funciona con requisitos en inglés.',
+                  font=FUENTE_NOTA, foreground=COLOR_NOTA).pack(anchor=tk.W, pady=SEPARACION)
+        self.caja_requisito.focus_set()
+
+    def crear_barras(self, contenedor):
+        tabla_barras = ttk.Frame(contenedor)
+        tabla_barras.pack(anchor=tk.W, pady=SEPARACION)
+        barras_por_clase = {}
+        for fila, clase in enumerate(CLASES):
+            ttk.Label(tabla_barras, text=NOMBRES[clase], width=ANCHO_NOMBRE_CLASE,
+                      font=FUENTE_NORMAL).grid(row=fila, column=COLUMNA_NOMBRE, sticky=tk.W)
+            barra = ttk.Progressbar(tabla_barras, length=LARGO_BARRA, maximum=ESCALA_PORCENTAJE)
+            barra.grid(row=fila, column=COLUMNA_BARRA, padx=SEPARACION, pady=SEPARACION)
+            etiqueta_porcentaje = ttk.Label(tabla_barras, text=f'{SIN_PROBABILIDAD:{FORMATO_PORCENTAJE}}',
+                                            font=FUENTE_NORMAL)
+            etiqueta_porcentaje.grid(row=fila, column=COLUMNA_PORCENTAJE, sticky=tk.W)
+            barras_por_clase[clase] = (barra, etiqueta_porcentaje)
+        return barras_por_clase
+
+    def actualizar_barras(self, probabilidades):
+        for clase, (barra, etiqueta_porcentaje) in self.barras_por_clase.items():
+            probabilidad = probabilidades.get(clase, SIN_PROBABILIDAD)
+            barra.config(value=probabilidad * ESCALA_PORCENTAJE)
+            etiqueta_porcentaje.config(text=f'{probabilidad:{FORMATO_PORCENTAJE}}')
+        return probabilidades
+
+    def mostrar_resultado(self, probabilidades):
+        clase_predicha = max(probabilidades, key=probabilidades.get)
+        confianza_baja = probabilidades[clase_predicha] < UMBRAL_CONFIANZA_BAJA
+        self.etiqueta_resultado.config(text=f'Resultado: {NOMBRES[clase_predicha]}')
+        self.etiqueta_descripcion.config(text=DESCRIPCIONES[clase_predicha])
+        self.etiqueta_aviso.config(text=MENSAJE_CONFIANZA_BAJA if confianza_baja else TEXTO_VACIO)
+        self.actualizar_barras(probabilidades)
+        return clase_predicha
+
+    def reiniciar_resultado(self, mensaje_aviso):
+        self.etiqueta_resultado.config(text=TEXTO_VACIO)
+        self.etiqueta_descripcion.config(text=TEXTO_VACIO)
+        self.etiqueta_aviso.config(text=mensaje_aviso)
+        self.actualizar_barras({})
+        return mensaje_aviso
+
+    def clasificar(self):
+        requisito = self.caja_requisito.get(INICIO_CAJA_TEXTO, tk.END).strip()
+        if requisito:
+            resultado = self.mostrar_resultado(calcular_probabilidades(self.modelo, requisito))
+        else:
+            resultado = self.reiniciar_resultado(MENSAJE_TEXTO_VACIO)
+        return resultado
+
+    def limpiar(self):
+        self.caja_requisito.delete(INICIO_CAJA_TEXTO, tk.END)
+        self.caja_requisito.focus_set()
+        resultado = self.reiniciar_resultado(TEXTO_VACIO)
+        return resultado
+
+
+if __name__ == '__main__':
+    ventana_principal = tk.Tk()
     if RUTA_MODELO.exists():
-        try:
-            import nltk
-            nltk.download('wordnet', quiet=True)
-            nltk.download('omw-1.4', quiet=True)
-        except Exception:
-            pass
-        modelo = joblib.load(RUTA_MODELO)
-        meta = json.loads(RUTA_META.read_text(encoding='utf-8')) if RUTA_META.exists() else {}
-        return modelo, meta, False
-
-    from sklearn.feature_extraction.text import CountVectorizer
-    from sklearn.naive_bayes import MultinomialNB
-    from sklearn.pipeline import Pipeline
-
-    datos = pd.read_csv(RUTA_DATOS)
-    modelo = Pipeline([
-        ('vect', CountVectorizer(preprocessor=normalizar)),
-        ('clf', MultinomialNB()),
-    ])
-    modelo.fit(datos['texto'], datos['etiqueta'])
-    return modelo, {'modelo': 'Naive Bayes (modelo de prueba)'}, True
-
-
-def clasificar(modelo, texto):
-    probabilidades = modelo.predict_proba([texto])[0]
-    tabla = pd.DataFrame({
-        'clase': list(modelo.classes_),
-        'probabilidad': probabilidades,
-    })
-    tabla['categoría'] = tabla['clase'].map(lambda c: NOMBRES.get(c, c))
-    return tabla.sort_values('probabilidad', ascending=False).reset_index(drop=True)
-
-
-st.set_page_config(page_title='Clasificador de requisitos', page_icon='📋', layout='centered')
-st.title('Clasificador de requisitos de software')
-st.write('Escribe un requisito **en inglés** y el modelo indica si es Funcional, de Rendimiento, '
-         'de Seguridad o de Usabilidad, junto con la probabilidad de cada categoría.')
-
-modelo, meta, es_de_prueba = cargar_modelo()
-if es_de_prueba:
-    st.warning('Todavía no hay `modelo.joblib`: se está usando un modelo de prueba entrenado con todo el '
-               'conjunto de datos. Sus resultados no son los del artículo.')
-
-if 'texto' not in st.session_state:
-    st.session_state['texto'] = ''
-
-with st.expander('Usar un ejemplo'):
-    for i, ejemplo in enumerate(EJEMPLOS):
-        if st.button(ejemplo, key=f'ejemplo_{i}', width='stretch'):
-            st.session_state['texto'] = ejemplo
-
-texto = st.text_area('Requisito', key='texto', height=120,
-                     placeholder='The system shall ...')
-
-if st.button('Clasificar', type='primary', disabled=not texto.strip()):
-    tabla = clasificar(modelo, texto.strip())
-    ganadora = tabla.iloc[0]
-
-    st.subheader(f'Categoría: {ganadora["categoría"]}')
-    st.caption(DESCRIPCIONES.get(ganadora['clase'], ''))
-    st.metric('Confianza', f'{ganadora["probabilidad"]:.1%}')
-    if ganadora['probabilidad'] < 0.5:
-        st.info('La confianza es baja: el requisito podría pertenecer a más de una categoría.')
-
-    st.bar_chart(tabla.set_index('categoría')['probabilidad'], horizontal=True)
-    st.dataframe(
-        tabla[['categoría', 'probabilidad']].style.format({'probabilidad': '{:.1%}'}),
-        hide_index=True, width='stretch',
-    )
-
-with st.sidebar:
-    st.header('Modelo')
-    st.write(meta.get('modelo', 'Desconocido'))
-    if 'f1_macro_cv' in meta:
-        st.write(f'F1 macro (validación cruzada): {meta["f1_macro_cv"]}')
-    if meta.get('parametros'):
-        st.json(meta['parametros'], expanded=False)
-    st.caption('Representación: Bag of Words (CountVectorizer) dentro de un Pipeline de scikit-learn.')
+        VentanaClasificador(ventana_principal, cargar_modelo(RUTA_MODELO))
+        ventana_principal.mainloop()
+    else:
+        ventana_principal.withdraw()
+        messagebox.showerror(TITULO_VENTANA, 'No se encontró el archivo modelo.joblib. '
+                                             'Ejecuta primero el notebook Clasificacion_requisitos.ipynb.')

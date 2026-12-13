@@ -1,14 +1,19 @@
 import re
 
-TOKEN_RE = re.compile(r"(?u)\b\w\w+\b")
+PATRON_TOKEN = re.compile(r"(?u)\b\w\w+\b")
+PATRON_NUMERO = re.compile(r"\d+(?:[.,]\d+)?")
+PATRON_PUNTUACION = re.compile(r"[^\w\s]")
+PATRON_ESPACIOS = re.compile(r"\s+")
+SIMBOLO_NUMERO = " num "
+ESPACIO = " "
 
 
 def normalizar(texto: str) -> str:
-    texto = texto.lower()
-    texto = re.sub(r"\d+(?:[.,]\d+)?", " num ", texto)
-    texto = re.sub(r"[^\w\s]", " ", texto)
-    texto = re.sub(r"\s+", " ", texto)
-    return texto.strip()
+    texto_normalizado = texto.lower()
+    texto_normalizado = PATRON_NUMERO.sub(SIMBOLO_NUMERO, texto_normalizado)
+    texto_normalizado = PATRON_PUNTUACION.sub(ESPACIO, texto_normalizado)
+    texto_normalizado = PATRON_ESPACIOS.sub(ESPACIO, texto_normalizado)
+    return texto_normalizado.strip()
 
 
 class LemmaTokenizer:
@@ -20,10 +25,13 @@ class LemmaTokenizer:
         if self._lemmatizer is None:
             from nltk.stem import WordNetLemmatizer
             self._lemmatizer = WordNetLemmatizer()
-        return [self._lemmatizer.lemmatize(t) for t in TOKEN_RE.findall(texto)]
+        lemas = [self._lemmatizer.lemmatize(token) for token in PATRON_TOKEN.findall(texto)]
+        return lemas
 
     def __repr__(self):
-        return "LemmaTokenizer()"
+        representacion = f"{type(self).__name__}()"
+        return representacion
 
     def __getstate__(self):
-        return {"_lemmatizer": None}
+        estado_sin_lematizador = dict.fromkeys(vars(self))
+        return estado_sin_lematizador

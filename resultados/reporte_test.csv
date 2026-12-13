@@ -1,0 +1,8 @@
+,precision,recall,f1-score,support
+Funcional,0.8958,0.8431,0.8687,51.0
+Rendimiento,0.6667,0.7273,0.6957,11.0
+Seguridad,0.6667,0.7692,0.7143,13.0
+Usabilidad,0.6154,0.6154,0.6154,13.0
+accuracy,0.7841,0.7841,0.7841,0.7841
+macro avg,0.7111,0.7388,0.7235,88.0
+weighted avg,0.7919,0.7841,0.7868,88.0
